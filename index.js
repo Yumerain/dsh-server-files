@@ -8,7 +8,7 @@
  * Dependency-free on purpose: only Node builtins are imported, because the
  * bundle is installed into the profile and cannot resolve DSH packages.
  */
-import { createReadStream, createWriteStream } from 'node:fs'
+import { createReadStream, createWriteStream, realpathSync } from 'node:fs'
 import {
   cp,
   copyFile,
@@ -23,6 +23,7 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
@@ -40,11 +41,23 @@ const MAX_WRITE_BYTES = 4 * 1024 * 1024
 /** Largest single upload accepted. */
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 * 1024
 
+/** Home directory at startup; all default paths are derived from it. */
+const HOME = (() => {
+  const home = resolve(homedir())
+  try {
+    // Scope checks compare against realpath() results, so canonicalize too.
+    return realpathSync(home)
+  } catch {
+    return home
+  }
+})()
+const homePath = (...segments) => join(HOME, ...segments)
+
 /** Directories the manager never exposes for reading. */
 const DENY_DIRS = [
-  '/root/.ssh',
-  '/root/.dsh',
-  '/root/ops',
+  homePath('.ssh'),
+  homePath('.dsh'),
+  homePath('ops'),
   '/etc',
   '/proc',
   '/sys',
@@ -52,15 +65,24 @@ const DENY_DIRS = [
   '/boot',
 ]
 /** Individual files the manager never exposes for reading. */
-const DENY_FILES = ['/root/README.md', '/root/dnf_start.txt']
+const DENY_FILES = [homePath('README.md'), homePath('dnf_start.txt')]
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+
 /** File names inside one otherwise readable directory. */
 const DENY_PATTERNS = [
-  /^\/root\/\.dsh-qqbot\/model-prefs\.json$/u,
-  /^\/root\/\.dsh-qqbot\/members-[^/]*\.json$/u,
+  new RegExp(`^${escapeRegExp(homePath('.dsh-qqbot', 'model-prefs.json'))}$`, 'u'),
+  new RegExp(`^${escapeRegExp(homePath('.dsh-qqbot'))}/members-[^/]*\\.json$`, 'u'),
 ]
 
 /** Roots that accept writes (create, edit, rename, move, copy, delete). */
-const WRITE_ROOTS = ['/root/dsh-work', '/root/.dsh-qqbot/workspace']
+const WRITE_ROOTS = [
+  homePath('dsh-work'),
+  homePath('.dsh-qqbot', 'workspace'),
+]
+
+/** Directory the client opens first when it has no previously visited path. */
+const DEFAULT_DIRECTORY = WRITE_ROOTS[0]
 
 /** MIME types served inline by the preview route. */
 const IMAGE_TYPES = {
@@ -272,6 +294,8 @@ async function route(req, res) {
       case '/api/meta':
         return sendJson(res, 200, {
           prefix: PREFIX,
+          home: HOME,
+          defaultDirectory: DEFAULT_DIRECTORY,
           writeRoots: [...WRITE_ROOTS],
           denyDirs: [...DENY_DIRS],
         })

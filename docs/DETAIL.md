@@ -6,15 +6,15 @@
 
 | 能力 | 范围 |
 | --- | --- |
-| 读取（浏览、预览、下载） | 整机，但排除 `/root/.ssh`、`/root/.dsh`、`/root/ops`、`/etc`、`/proc`、`/sys`、`/dev`、`/boot`，以及 `/root/README.md`、`/root/dnf_start.txt`、`/root/.dsh-qqbot` 下的 `members-*.json` 和 `model-prefs.json` |
-| 写入（新建、上传、编辑、改名、移动、复制、删除） | `/root/dsh-work`、`/root/.dsh-qqbot/workspace` |
+| 读取（浏览、预览、下载） | 整机，但排除 `~/.ssh`、`~/.dsh`、`~/ops`、`/etc`、`/proc`、`/sys`、`/dev`、`/boot`，以及 `~/README.md`、`~/dnf_start.txt`、`~/.dsh-qqbot` 下的 `members-*.json` 和 `model-prefs.json` |
+| 写入（新建、上传、编辑、改名、移动、复制、删除） | `~/dsh-work`、`~/.dsh-qqbot/workspace` |
 
-范围是 `index.js` 顶部的 `WRITE_ROOTS`、`DENY_DIRS`、`DENY_FILES`、`DENY_PATTERNS` 常量，改完需要重新加载插件行。
+这些路径以启动时的用户家目录（`os.homedir()`）为基准解析，可以用非 root 用户运行；范围是 `index.js` 顶部的 `WRITE_ROOTS`、`DENY_DIRS`、`DENY_FILES`、`DENY_PATTERNS` 常量，改完需要重新加载插件行。
 
 ## 功能
 
 - 目录列表：面包屑、上级、刷新、隐藏文件开关，显示大小 / 修改时间 / 权限 / 链接标记；当前目录是否可写以「只读」标记显示。
-- 入口：左侧栏「文件管理」图标，选中后主区域显示页面；页面右上角「返回会话」回到对话。页面默认打开上次访问的目录（首次为 `/root/dsh-work`），记住成功访问的目录。
+- 入口：左侧栏「文件管理」图标，选中后主区域显示页面；页面右上角「返回会话」回到对话。页面默认打开上次访问的目录（首次进入第一个可写根目录，默认 `~/dsh-work`），记住成功访问的目录。
 - 上传：按钮选择或拖入页面 / 拖到某一行（目录），多文件、逐文件进度、可中断（取消或离开页面），单文件上限 4 GB，同名时询问是否覆盖。
 - 下载：单文件直传（流式，不经过内存聚合）。
 - 编辑：文本文件在线编辑保存（≤ 512 KB 预览，≤ 4 MB 保存）；图片内联预览。
@@ -25,7 +25,7 @@
 
 ## 认证与传输
 
-- 插件路由注册在 DSH 自带的 `ctx.webServer` 上，默认 `auth: 'required'`，沿用浏览器现有 DSH 登录 Cookie；不新增监听端口，公网仍走 Caddy 上的 `https://8.134.131.2` 与 basic auth。
+- 插件路由注册在 DSH 自带的 `ctx.webServer` 上，默认 `auth: 'required'`，沿用浏览器现有 DSH 登录 Cookie；不新增监听端口，公网访问仍由现有反向代理和 basic auth 保护。
 - 上传 / 下载均为流式；上传先写同目录临时文件再原子改名。
 
 ## 限制

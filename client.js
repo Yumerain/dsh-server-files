@@ -72,8 +72,6 @@ window.__ModuleLoader__.load({
       link: '链接',
       hint: '可拖入文件上传到当前目录',
       root: '根目录',
-      home: '工作区',
-      qq: 'QQ 工作区',
       err_forbidden_read: '该路径不允许读取',
       err_forbidden_write: '该路径不允许写入（仅工作区可写）',
       err_not_found: '路径不存在',
@@ -145,8 +143,6 @@ window.__ModuleLoader__.load({
       link: 'link',
       hint: 'Drop files here to upload into this directory',
       root: 'Root',
-      home: 'Workspace',
-      qq: 'QQ workspace',
       err_forbidden_read: 'This path is not readable',
       err_forbidden_write: 'This path is not writable (workspace only)',
       err_not_found: 'Path not found',
@@ -215,14 +211,14 @@ window.__ModuleLoader__.load({
       return index < 0 ? trimmed : trimmed.slice(index + 1)
     }
 
-    function initialDirectory() {
+    function readSavedDirectory() {
       try {
         const saved = window.localStorage.getItem('server-files.cwd')
         if (typeof saved === 'string' && saved.startsWith('/')) return saved
       } catch {
-        // storage may be unavailable; fall back to the workspace
+        // storage may be unavailable
       }
-      return '/root/dsh-work'
+      return null
     }
 
     function rememberDirectory(path) {
@@ -665,7 +661,9 @@ window.__ModuleLoader__.load({
     function FileManagerPage(props) {
       const t = props.t || ((key) => key)
       const close = props.close
-      const [cwd, setCwd] = useState(initialDirectory())
+      const [savedAtMount] = useState(readSavedDirectory)
+      const [cwd, setCwd] = useState(() => savedAtMount || '/')
+      const [ready, setReady] = useState(Boolean(savedAtMount))
       const [listing, setListing] = useState(null)
       const [loading, setLoading] = useState(true)
       const [error, setError] = useState('')
@@ -700,6 +698,31 @@ window.__ModuleLoader__.load({
         setError(messageFor(cause, t))
         setWarn('')
       }, [t])
+
+      useEffect(() => {
+        let cancelled = false
+        request('/meta')
+          .then((data) => {
+            if (cancelled) return
+            if (!savedAtMount) {
+              const initial =
+                (data && (data.defaultDirectory || data.home)) ||
+                (data && data.writeRoots && data.writeRoots[0]) ||
+                '/'
+              rememberDirectory(initial)
+              setCwd(initial)
+            }
+            setReady(true)
+          })
+          .catch(() => {
+            if (cancelled) return
+            if (!savedAtMount) setCwd('/')
+            setReady(true)
+          })
+        return () => {
+          cancelled = true
+        }
+      }, [savedAtMount, t])
 
       useEffect(() => {
         if (!notice) return
@@ -738,8 +761,9 @@ window.__ModuleLoader__.load({
       )
 
       useEffect(() => {
+        if (!ready) return
         void load(cwd)
-      }, [cwd, load])
+      }, [cwd, load, ready])
 
       useEffect(() => {
         if (!preview) return undefined
@@ -841,7 +865,7 @@ window.__ModuleLoader__.load({
       const copyEntry = useCallback(
         (entry) => {
           const roots = (listing && listing.writeRoots) || []
-          const fallbackRoot = roots[0] || '/root/dsh-work'
+          const fallbackRoot = roots[0] || '/'
           const defaultTarget = entry.writable
             ? entry.path + '.copy'
             : joinPath(fallbackRoot, entry.name + '.copy')
@@ -1086,12 +1110,7 @@ window.__ModuleLoader__.load({
           ...((listing && listing.writeRoots) || []).map((root) =>
             h(Button, {
               key: root,
-              label:
-                root === '/root/dsh-work'
-                  ? t('home')
-                  : root === '/root/.dsh-qqbot/workspace'
-                    ? t('qq')
-                    : baseName(root),
+              label: baseName(root) || root,
               title: root,
               onClick: () => go(root),
             }),
