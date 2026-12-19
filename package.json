@@ -1,0 +1,35 @@
+{
+  "name": "@local/dsh-server-files",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Remote server file manager for the dsh web GUI: browse, upload, download, and edit files over the existing authenticated web session.",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

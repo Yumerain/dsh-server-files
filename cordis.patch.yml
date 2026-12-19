@@ -1,0 +1,3 @@
+- insert:
+    - id: server-files
+      name: '@local/dsh-server-files'

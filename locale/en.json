@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Server file manager",
+    "description": "Browse, preview, upload, download, edit, rename, copy, move, and delete files on the server from the dsh web GUI. Reads cover the whole machine except sensitive paths; writes are confined to the workspace directories.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Server file manager">
+  <defs>
+    <linearGradient id="fm-folder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f8ee0" />
+      <stop offset="1" stop-color="#2361b4" />
+    </linearGradient>
+  </defs>
+  <path d="M8 18a4 4 0 0 1 4-4h13l5 7h22a4 4 0 0 1 4 4v2H8z" fill="#9dc7f0" />
+  <path d="M8 22h48a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="url(#fm-folder)" />
+  <circle cx="32" cy="38" r="12" fill="#ffffff" fill-opacity="0.92" />
+  <path d="M32 44V32m0 0l-5 5m5-5l5 5" fill="none" stroke="#2361b4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="44" y="8" width="16" height="10" rx="3" fill="#2361b4" />
+  <path d="M48 13h8M48 16h5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+</svg>
